@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/rhenium-logo.png" alt="Rhenium Client logo" width="300">
+</p>
+
 # Rhenium Client
 
 **v1.0.0 — Official release** · Minecraft Java 1.21.11 · Fabric · Java 21
