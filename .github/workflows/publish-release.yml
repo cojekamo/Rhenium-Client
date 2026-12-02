@@ -1,0 +1,82 @@
+name: Publish Rhenium v1.0.0
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Rhenium-1.0.0-Publish.zip
+permissions:
+  contents: write
+concurrency:
+  group: rhenium-v1-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify the supplied release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'a0000d31da6ea1430534a62e157aae345512b217384d9eb4e92bb8afae57735f  Rhenium-1.0.0-Publish.zip' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/rhenium-release"
+          unzip -q Rhenium-1.0.0-Publish.zip -d "$RUNNER_TEMP/rhenium-release"
+          cd "$RUNNER_TEMP/rhenium-release"
+          echo '1896990731a08b55c426c72de0b576632392daffa9537bb53db0fac00113e823  Rhenium-Client-1.0.0.jar' | sha256sum -c -
+          echo '17498b2eecd0e97d6ef9e287b5dfda1fcd836cdbb0eb7a421609a99b0d2b5149  Rhenium-Client-1.0.0-Source.zip' | sha256sum -c -
+          sha256sum Rhenium-Client-1.0.0.jar > Rhenium-Client-1.0.0.jar.sha256
+      - name: Import source and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path, PurePosixPath
+          root = Path("source")
+          root.mkdir(exist_ok=True)
+          archive = Path(os.environ["RUNNER_TEMP"]) / "rhenium-release/Rhenium-Client-1.0.0-Source.zip"
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  p = PurePosixPath(item.filename)
+                  if p.is_absolute() or ".." in p.parts or ".git" in p.parts or (item.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise ValueError(item.filename)
+              z.extractall(root)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source/
+          if ! git diff --cached --quiet; then
+            git commit -m "Import recovered Rhenium v1.0.0 source"
+            git push origin HEAD:main
+          fi
+      - name: Create official GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "v1.0.0 already exists; refusing to overwrite"
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          # Rhenium Client v1.0.0
+
+          First official release for Minecraft Java 1.21.11, Fabric and Java 21.
+
+          - Animated charcoal ClickGUI and configurable modules.
+          - Freecam, friends, local diagnostics and GitHub changelogs.
+          - Collapsible official release notes.
+
+          Install Fabric API and place the JAR in the instance's mods directory.
+          Use only where permitted. Runtime compatibility has not been verified.
+
+          The source ZIP contains recovered source materials, patches and resources, not a complete verified buildable project or complete corresponding source. Original license notices are preserved. See source/README.md for details.
+          NOTES
+          target="$(git rev-parse HEAD)"
+          cd "$RUNNER_TEMP/rhenium-release"
+          gh release create v1.0.0 --target "$target" --title "Rhenium Client v1.0.0" --notes-file "$RUNNER_TEMP/release-notes.md" --latest Rhenium-Client-1.0.0.jar Rhenium-Client-1.0.0-Source.zip Rhenium-Client-1.0.0.jar.sha256
