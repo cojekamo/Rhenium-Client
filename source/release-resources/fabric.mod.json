@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "rhenium",
+  "version": "1.0.0",
+  "name": "Rhenium-Client",
+  "description": "Animated ClickGUI, seed-based BlockESP, Sound Detector, Base Finder, Amethyst Scanner, Fullbright, Freecam, Fly, schematic AutoBuilder and streaming overlays.",
+  "authors": [
+    "Donut Client"
+  ],
+  "license": [
+    "GPL-3.0-only",
+    "MIT",
+    "OFL-1.1",
+    "CC0-1.0"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.rhenium.client.RheniumClient"
+    ]
+  },
+  "mixins": [
+    "rhenium.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.4+1.21.11"
+  },
+  "icon": "assets/rhenium/textures/gui/rhenium_icon.png"
+}

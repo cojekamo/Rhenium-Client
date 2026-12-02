@@ -1,0 +1,1 @@
+package com.google.gson;public class JsonElement {public JsonArray getAsJsonArray(){return null;}public JsonObject getAsJsonObject(){return null;}public boolean isJsonNull(){return false;}public String getAsString(){return null;}}

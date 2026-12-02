@@ -1,0 +1,2 @@
+package org.lwjgl.glfw;
+public class GLFW {public static final int GLFW_FOCUSED=0x20001, GLFW_TRUE=1, GLFW_MOUSE_BUTTON_LEFT=0, GLFW_PRESS=1; public static int glfwGetWindowAttrib(long w,int a){return 0;} public static int glfwGetMouseButton(long w,int a){return 0;}}

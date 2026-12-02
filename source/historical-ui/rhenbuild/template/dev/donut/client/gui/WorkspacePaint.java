@@ -1,0 +1,2 @@
+package dev.donut.client.gui; import net.minecraft.*;
+final class WorkspacePaint {private static float fontScale; static void text(class_332 g,class_327 font,String value,int x,int y,int color){} static void smallText(class_332 g,class_327 font,String value,float x,float y,int color){} static int smallWidth(class_327 f,String s){return 0;} static int centerY(int y,int height){return y+Math.round((height-16.0f*fontScale)/2.0f);} static void rowText(class_332 g,class_327 font,String value,int x,int y,int height,int color){text(g,font,value,x,centerY(y,height),color);}}

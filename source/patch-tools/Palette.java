@@ -1,0 +1,4 @@
+import java.nio.file.*;import java.util.zip.*;import jdk.internal.org.objectweb.asm.*;import jdk.internal.org.objectweb.asm.tree.*;
+public class Palette implements Opcodes {
+ public static void main(String[] args)throws Exception{String name="dev/rhenium/client/gui/RheniumScreen";try(ZipFile z=new ZipFile(args[0])){ClassNode c=new ClassNode();new ClassReader(z.getInputStream(z.getEntry(name+".class")).readAllBytes()).accept(c,0);int n=0;for(var m:c.methods){if(!m.name.equals("drawFrame"))continue;for(var a:m.instructions.toArray())if(a instanceof LdcInsnNode l&&Integer.valueOf(0xff191b24).equals(l.cst)){l.cst=0xff09090b;n++;}}if(n!=1)throw new IllegalStateException("frame color match "+n);ClassWriter w=new ClassWriter(0);c.accept(w);Files.write(Path.of(args[1],name+".class"),w.toByteArray());}}
+}

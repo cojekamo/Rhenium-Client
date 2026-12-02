@@ -1,0 +1,2 @@
+package net.minecraft;
+public class class_332 {public void method_44379(int a,int b,int c,int d){}public void method_44380(){} public org.joml.Matrix3x2fStack method_51448(){return null;} public void method_25290(com.mojang.blaze3d.pipeline.RenderPipeline a,class_2960 b,int c,int d,float e,float f,int g,int h,int i,int j){} public void method_25294(int a,int b,int c,int d,int e){} public void method_25300(class_327 a,String b,int c,int d,int e){} public void method_27534(class_327 a,class_2561 b,int c,int d,int e){} }

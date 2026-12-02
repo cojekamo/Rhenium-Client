@@ -1,0 +1,2 @@
+package net.minecraft;
+public class class_243 {public static class_243 field_1353; public double field_1352,field_1351,field_1350; public class_243(double a,double b,double c){} public static class_243 method_1030(float a,float b){return null;} public class_243 method_1021(double a){return this;} public class_243 method_1031(double a,double b,double c){return this;} public double method_1027(){return 0;} public class_243 method_1029(){return this;} public class_243 method_1019(class_243 a){return this;} public class_243 method_35590(class_243 a,double b){return this;} }

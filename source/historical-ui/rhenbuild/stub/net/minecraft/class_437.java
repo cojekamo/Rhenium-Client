@@ -1,0 +1,2 @@
+package net.minecraft;
+public class class_437 { protected class_310 field_22787; public int field_22789,field_22790; protected class_327 field_22793; protected class_2561 field_22785; protected class_437(class_2561 a){} protected class_364 method_37063(class_364 a){return a;} protected void method_25426(){} public void method_25394(class_332 g,int a,int b,float c){} public void method_25419(){} public boolean method_25421(){return false;} }
