@@ -166,21 +166,21 @@ jobs:
 
           # Rendering was split out from the 26.4 data/finder port; remove the obsolete pipeline dependency.
           render = Path("src/main/java/kaptainwutax/seedcrackerX/render/NoDepthLayer.java")
-          render.write_text("package kaptainwutax.seedcrackerX.render;\\n\\nfinal class NoDepthLayer {}\\n")
+          render.write_text("package kaptainwutax.seedcrackerX.render;\n\nfinal class NoDepthLayer {}\n")
 
           cuboid = Path("src/main/java/kaptainwutax/seedcrackerX/render/Cuboid.java")
           t = cuboid.read_text()
           start = t.find("    public void render(")
           if start >= 0:
-              end = t.find("\\n    }", start)
+              end = t.find("\n    }", start)
               if end < 0:
                   raise SystemExit("Could not remove obsolete cuboid render method")
-              t = t[:start] + t[end + len("\\n    }"):]
-          t = "\\n".join(line for line in t.splitlines()
+              t = t[:start] + t[end + len("\n    }"):]
+          t = "\n".join(line for line in t.splitlines()
                            if "import com.mojang.blaze3d.vertex.PoseStack;" not in line
                            and "import net.minecraft.client.renderer.SubmitNodeCollector;" not in line
                            and "import net.minecraft.world.phys.shapes.Shapes;" not in line
-                           and "import net.minecraft.world.phys.shapes.VoxelShape;" not in line) + "\\n"
+                           and "import net.minecraft.world.phys.shapes.VoxelShape;" not in line) + "\n"
           cuboid.write_text(t)
 
           # The 26.4 END_MAIN context no longer exposes the old submitter/pose-stack pair.
