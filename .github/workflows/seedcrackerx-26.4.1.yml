@@ -117,7 +117,7 @@ jobs:
               if end < 0:
                   raise SystemExit("Could not locate end of hashed-seed conditional")
               t = t[:start] + t[end + len("\n        }"):]
-          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\\n", "")
+          t = "\\n".join(line for line in t.splitlines() if "import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;" not in line) + "\\n"
           packet.write_text(t)
 
           # 26.4 changed Level's superclass constructor.
