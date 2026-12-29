@@ -106,14 +106,14 @@ jobs:
           # Keep dimension reset/height handling; do not fabricate a seed value.
           packet = Path("src/main/java/kaptainwutax/seedcrackerX/mixin/ClientPacketListenerMixin.java")
           t = packet.read_text()
-          t = t.replace("import kaptainwutax.seedcrackerX.cracker.HashedSeedData;\\n", "")
+          t = t.replace("import kaptainwutax.seedcrackerX.cracker.HashedSeedData;\n", "")
           t = t.replace("newDimension(new HashedSeedData(packet.commonPlayerSpawnInfo().seed()), false);", "newDimension(false);")
           t = t.replace("newDimension(new HashedSeedData(packet.commonPlayerSpawnInfo().seed()), true);", "newDimension(true);")
           t = t.replace("private void newDimension(HashedSeedData hashedSeedData, boolean dimensionChange) {",
                         "private void newDimension(boolean dimensionChange) {")
-          t = re.sub(r"\\n        if \(SeedCracker\\.get\(\)\\.getDataStorage\(\)\\.addHashedSeedData\\(hashedSeedData, DataAddedEvent\\.POKE_BIOMES\).*?\\n        }",
+          t = re.sub(r"\n        if \(SeedCracker\\.get\(\)\\.getDataStorage\(\)\\.addHashedSeedData\\(hashedSeedData, DataAddedEvent\\.POKE_BIOMES\).*?\n        }",
                      "", t, flags=re.S)
-          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\\n", "")
+          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\n", "")
           packet.write_text(t)
 
           # 26.4 changed Level's superclass constructor.
@@ -141,10 +141,10 @@ jobs:
           # Keep finder extraction and data collection; render submission will be ported separately.
           queue = Path("src/main/java/kaptainwutax/seedcrackerX/finder/FinderQueue.java")
           t = queue.read_text()
-          t = re.sub(r"\\n        LevelRenderEvents\\.END_MAIN\\.register\\(.*?\\);", "", t)
-          t = re.sub(r"\\n    public void renderCuboids\\(.*?\\n    }\\n", "\\n", t, flags=re.S)
-          t = t.replace("import com.mojang.blaze3d.vertex.PoseStack;\\n", "")
-          t = t.replace("import net.minecraft.client.renderer.SubmitNodeCollector;\\n", "")
+          t = re.sub(r"\n        LevelRenderEvents\\.END_MAIN\\.register\\(.*?\\);", "", t)
+          t = re.sub(r"\n    public void renderCuboids\\(.*?\n    }\n", "\n", t, flags=re.S)
+          t = t.replace("import com.mojang.blaze3d.vertex.PoseStack;\n", "")
+          t = t.replace("import net.minecraft.client.renderer.SubmitNodeCollector;\n", "")
           queue.write_text(t)
           PY
 
