@@ -1,0 +1,75 @@
+name: SeedCrackerX 26.4.1 build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "seedcrackerx-26.4.1/**"
+      - ".github/workflows/seedcrackerx-26.4.1.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Fetch upstream SeedCrackerX
+        run: |
+          git clone --depth 1 https://github.com/19MisterX98/SeedcrackerX.git upstream
+
+      - name: Retarget Fabric toolchain to Minecraft 26.4.1
+        working-directory: upstream
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("gradle.properties")
+          s = p.read_text()
+          replacements = {
+              "minecraft_version=26.3": "minecraft_version=26.4.1",
+              "loader_version=0.19.5": "loader_version=0.20.1",
+              "loom_version=1.17-SNAPSHOT": "loom_version=1.19.7",
+              "fabric_api_version=0.161.0+26.3": "fabric_api_version=0.170.1+26.4.1",
+              "cloth_config_version=26.3.159": "cloth_config_version=26.4.173",
+          }
+          for old, new in replacements.items():
+              if old not in s:
+                  raise SystemExit(f"Expected upstream setting not found: {old}")
+              s = s.replace(old, new)
+          p.write_text(s)
+
+          wrapper = Path("gradle/wrapper/gradle-wrapper.properties")
+          w = wrapper.read_text().replace(
+              "gradle-9.6.0-bin.zip",
+              "gradle-9.8.0-bin.zip"
+          )
+          wrapper.write_text(w)
+
+          mod = Path("src/main/resources/fabric.mod.json")
+          m = mod.read_text()
+          if '"minecraft": ">=26.3 <26.4"' not in m:
+              raise SystemExit("Expected upstream Minecraft dependency range not found")
+          mod.write_text(m.replace(
+              '"minecraft": ">=26.3 <26.4"',
+              '"minecraft": ">=26.4.1 <26.5"'
+          ))
+          PY
+
+      - name: Build SeedCrackerX
+        working-directory: upstream
+        run: ./gradlew --no-daemon clean build
+
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: seedcrackerx-mc-26.4.1
+          path: upstream/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
