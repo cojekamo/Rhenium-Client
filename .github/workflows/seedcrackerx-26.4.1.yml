@@ -180,14 +180,14 @@ jobs:
           # Keep finder extraction and data collection; render submission will be ported separately.
           queue = Path("src/main/java/kaptainwutax/seedcrackerX/finder/FinderQueue.java")
           t = queue.read_text()
-          t = "\\n".join(line for line in t.splitlines() if "LevelRenderEvents.END_MAIN.register" not in line) + "\\n"
+          t = "\n".join(line for line in t.splitlines() if "LevelRenderEvents.END_MAIN.register" not in line) + "\n"
           start = t.find("    public void renderCuboids(")
           end = t.find("    public List<Finder.Type>", start)
           if start >= 0 and end >= 0:
               t = t[:start] + t[end:]
-          t = "\\n".join(line for line in t.splitlines()
+          t = "\n".join(line for line in t.splitlines()
                            if "import com.mojang.blaze3d.vertex.PoseStack;" not in line
-                           and "import net.minecraft.client.renderer.SubmitNodeCollector;" not in line) + "\\n"
+                           and "import net.minecraft.client.renderer.SubmitNodeCollector;" not in line) + "\n"
           queue.write_text(t)
           PY
 
