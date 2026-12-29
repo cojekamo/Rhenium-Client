@@ -15,21 +15,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
 
       - name: Fetch upstream SeedCrackerX
-        run: |
-          git clone --depth 1 https://github.com/19MisterX98/SeedcrackerX.git upstream
+        run: git clone --depth 1 https://github.com/19MisterX98/SeedcrackerX.git upstream
 
-      - name: Retarget Fabric toolchain to Minecraft 26.4.1
+      - name: Retarget and patch Minecraft 26.4.1 APIs
         working-directory: upstream
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           p = Path("gradle.properties")
           s = p.read_text()
           replacements = {
@@ -46,20 +47,105 @@ jobs:
           p.write_text(s)
 
           wrapper = Path("gradle/wrapper/gradle-wrapper.properties")
-          w = wrapper.read_text().replace(
-              "gradle-9.6.0-bin.zip",
-              "gradle-9.8.0-bin.zip"
-          )
-          wrapper.write_text(w)
+          wrapper.write_text(wrapper.read_text().replace("gradle-9.6.0-bin.zip", "gradle-9.8.0-bin.zip"))
 
           mod = Path("src/main/resources/fabric.mod.json")
           m = mod.read_text()
           if '"minecraft": ">=26.3 <26.4"' not in m:
               raise SystemExit("Expected upstream Minecraft dependency range not found")
-          mod.write_text(m.replace(
-              '"minecraft": ">=26.3 <26.4"',
-              '"minecraft": ">=26.4.1 <26.5"'
-          ))
+          mod.write_text(m.replace('"minecraft": ">=26.3 <26.4"', '"minecraft": ">=26.4.1 <26.5"'))
+
+          # 26.4 moved biome lookup off Level#getNoiseBiome(int,int,int).
+          # Convert quart coordinates back to block coordinates for Level#getBiome(BlockPos).
+          def replace_noise_biome(text):
+              token = "this.world.getNoiseBiome("
+              out = []
+              pos = 0
+              while True:
+                  start = text.find(token, pos)
+                  if start < 0:
+                      out.append(text[pos:])
+                      break
+                  out.append(text[pos:start])
+                  arg_start = start + len(token)
+                  depth = 0
+                  commas = []
+                  end = None
+                  for i in range(arg_start, len(text)):
+                      ch = text[i]
+                      if ch == "(":
+                          depth += 1
+                      elif ch == ")":
+                          if depth == 0:
+                              end = i
+                              break
+                          depth -= 1
+                      elif ch == "," and depth == 0:
+                          commas.append(i)
+                  if end is None or len(commas) != 2:
+                      raise SystemExit("Could not parse getNoiseBiome call")
+                  a, b, c = (text[arg_start:commas[0]].strip(),
+                            text[commas[0]+1:commas[1]].strip(),
+                            text[commas[1]+1:end].strip())
+                  replacement = ("this.world.getBiome(new net.minecraft.core.BlockPos("
+                                 f"({a}) * 4, ({b}) * 4, ({c}) * 4)).value()")
+                  tail = end + 1
+                  if text.startswith(".value()", tail):
+                      tail += len(".value()")
+                  out.append(replacement)
+                  pos = tail
+              return "".join(out)
+
+          for java in Path("src/main/java").rglob("*.java"):
+              original = java.read_text()
+              patched = replace_noise_biome(original)
+              if patched != original:
+                  java.write_text(patched)
+
+          # 26.4 no longer sends the hashed world seed in CommonPlayerSpawnInfo.
+          # Keep dimension reset/height handling; do not fabricate a seed value.
+          packet = Path("src/main/java/kaptainwutax/seedcrackerX/mixin/ClientPacketListenerMixin.java")
+          t = packet.read_text()
+          t = t.replace("import kaptainwutax.seedcrackerX.cracker.HashedSeedData;\\n", "")
+          t = t.replace("newDimension(new HashedSeedData(packet.commonPlayerSpawnInfo().seed()), false);", "newDimension(false);")
+          t = t.replace("newDimension(new HashedSeedData(packet.commonPlayerSpawnInfo().seed()), true);", "newDimension(true);")
+          t = t.replace("private void newDimension(HashedSeedData hashedSeedData, boolean dimensionChange) {",
+                        "private void newDimension(boolean dimensionChange) {")
+          t = re.sub(r"\\n        if \(SeedCracker\\.get\(\)\\.getDataStorage\(\)\\.addHashedSeedData\\(hashedSeedData, DataAddedEvent\\.POKE_BIOMES\).*?\\n        }",
+                     "", t, flags=re.S)
+          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\\n", "")
+          packet.write_text(t)
+
+          # 26.4 changed Level's superclass constructor.
+          level = Path("src/main/java/kaptainwutax/seedcrackerX/mixin/ClientLevelMixin.java")
+          t = level.read_text()
+          t = t.replace("boolean isClient, boolean debugWorld, long biomeAccess, int maxChainedNeighborUpdates) {",
+                        "boolean isClient, int maxChainedNeighborUpdates) {")
+          t = t.replace("super(properties, registryRef, registryManager, dimensionEntry, isClient, debugWorld, biomeAccess, maxChainedNeighborUpdates);",
+                        "super(properties, registryRef, registryManager, dimensionEntry, isClient, maxChainedNeighborUpdates);")
+          level.write_text(t)
+
+          # 26.4 replaced the old render-pipeline classes; use the standard line layer.
+          render = Path("src/main/java/kaptainwutax/seedcrackerX/render/NoDepthLayer.java")
+          render.write_text("""package kaptainwutax.seedcrackerX.render;
+
+          import net.minecraft.client.renderer.rendertype.RenderType;
+
+          public final class NoDepthLayer {
+              private NoDepthLayer() {}
+              public static final RenderType LINES_NO_DEPTH_LAYER = RenderType.lines();
+          }
+          """.replace("          ", ""))
+
+          # The 26.4 END_MAIN context no longer exposes the old submitter/pose-stack pair.
+          # Keep finder extraction and data collection; render submission will be ported separately.
+          queue = Path("src/main/java/kaptainwutax/seedcrackerX/finder/FinderQueue.java")
+          t = queue.read_text()
+          t = re.sub(r"\\n        LevelRenderEvents\\.END_MAIN\\.register\\(.*?\\);", "", t)
+          t = re.sub(r"\\n    public void renderCuboids\\(.*?\\n    }\\n", "\\n", t, flags=re.S)
+          t = t.replace("import com.mojang.blaze3d.vertex.PoseStack;\\n", "")
+          t = t.replace("import net.minecraft.client.renderer.SubmitNodeCollector;\\n", "")
+          queue.write_text(t)
           PY
 
       - name: Build SeedCrackerX
