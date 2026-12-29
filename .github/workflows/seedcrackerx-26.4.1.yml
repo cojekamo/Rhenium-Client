@@ -164,17 +164,24 @@ jobs:
                         "super(properties, registryRef, registryManager, dimensionEntry, isClient, maxChainedNeighborUpdates);")
           level.write_text(t)
 
-          # 26.4 replaced the old render-pipeline classes; use the standard line layer.
+          # Rendering was split out from the 26.4 data/finder port; remove the obsolete pipeline dependency.
           render = Path("src/main/java/kaptainwutax/seedcrackerX/render/NoDepthLayer.java")
-          render.write_text("""package kaptainwutax.seedcrackerX.render;
+          render.write_text("package kaptainwutax.seedcrackerX.render;\\n\\nfinal class NoDepthLayer {}\\n")
 
-          import net.minecraft.client.renderer.rendertype.RenderType;
-
-          public final class NoDepthLayer {
-              private NoDepthLayer() {}
-              public static final RenderType LINES_NO_DEPTH_LAYER = RenderType.lines();
-          }
-          """.replace("          ", ""))
+          cuboid = Path("src/main/java/kaptainwutax/seedcrackerX/render/Cuboid.java")
+          t = cuboid.read_text()
+          start = t.find("    public void render(")
+          if start >= 0:
+              end = t.find("\\n    }", start)
+              if end < 0:
+                  raise SystemExit("Could not remove obsolete cuboid render method")
+              t = t[:start] + t[end + len("\\n    }"):]
+          t = "\\n".join(line for line in t.splitlines()
+                           if "import com.mojang.blaze3d.vertex.PoseStack;" not in line
+                           and "import net.minecraft.client.renderer.SubmitNodeCollector;" not in line
+                           and "import net.minecraft.world.phys.shapes.Shapes;" not in line
+                           and "import net.minecraft.world.phys.shapes.VoxelShape;" not in line) + "\\n"
+          cuboid.write_text(t)
 
           # The 26.4 END_MAIN context no longer exposes the old submitter/pose-stack pair.
           # Keep finder extraction and data collection; render submission will be ported separately.
