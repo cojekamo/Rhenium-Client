@@ -111,9 +111,13 @@ jobs:
           t = t.replace("newDimension(new HashedSeedData(packet.commonPlayerSpawnInfo().seed()), true);", "newDimension(true);")
           t = t.replace("private void newDimension(HashedSeedData hashedSeedData, boolean dimensionChange) {",
                         "private void newDimension(boolean dimensionChange) {")
-          t = re.sub(r"\n        if \(SeedCracker\\.get\(\)\\.getDataStorage\(\)\\.addHashedSeedData\\(hashedSeedData, DataAddedEvent\\.POKE_BIOMES\).*?\n        }",
-                     "", t, flags=re.S)
-          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\n", "")
+          start = t.find("        if (SeedCracker.get().getDataStorage().addHashedSeedData")
+          if start >= 0:
+              end = t.find("\n        }", start)
+              if end < 0:
+                  raise SystemExit("Could not locate end of hashed-seed conditional")
+              t = t[:start] + t[end + len("\n        }"):]
+          t = t.replace("import kaptainwutax.seedcrackerX.cracker.DataAddedEvent;\\n", "")
           packet.write_text(t)
 
           # 26.4 changed Level's superclass constructor.
@@ -141,10 +145,14 @@ jobs:
           # Keep finder extraction and data collection; render submission will be ported separately.
           queue = Path("src/main/java/kaptainwutax/seedcrackerX/finder/FinderQueue.java")
           t = queue.read_text()
-          t = re.sub(r"\n        LevelRenderEvents\\.END_MAIN\\.register\\(.*?\\);", "", t)
-          t = re.sub(r"\n    public void renderCuboids\\(.*?\n    }\n", "\n", t, flags=re.S)
-          t = t.replace("import com.mojang.blaze3d.vertex.PoseStack;\n", "")
-          t = t.replace("import net.minecraft.client.renderer.SubmitNodeCollector;\n", "")
+          t = "\\n".join(line for line in t.splitlines() if "LevelRenderEvents.END_MAIN.register" not in line) + "\\n"
+          start = t.find("    public void renderCuboids(")
+          end = t.find("    public List<Finder.Type>", start)
+          if start >= 0 and end >= 0:
+              t = t[:start] + t[end:]
+          t = "\\n".join(line for line in t.splitlines()
+                           if "import com.mojang.blaze3d.vertex.PoseStack;" not in line
+                           and "import net.minecraft.client.renderer.SubmitNodeCollector;" not in line) + "\\n"
           queue.write_text(t)
           PY
 
